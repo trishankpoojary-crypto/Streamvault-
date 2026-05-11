@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StreamVault — Watch Everything</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080a0f;
+    --bg2: #0d1017;
+    --bg3: #131720;
+    --surface: #181d27;
+    --surface2: #1e2534;
+    --accent: #e8c547;
+    --accent2: #ff6b35;
+    --red: #e63946;
+    --text: #f0f2f5;
+    --text2: #8a95a8;
+    --text3: #505a6e;
+    --card-w: 200px;
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
+    height: 68px;
+    background: linear-gradient(to bottom, rgba(8,10,15,0.97) 0%, transparent 100%);
+    backdrop-filter: blur(0px);
+    transition: all 0.3s;
+  }
+  nav.scrolled {
+    background: rgba(8,10,15,0.97);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    cursor: pointer;
+  }
+  .logo span { -webkit-text-fill-color: var(--text); }
+  .nav-links {
+    display: flex; gap: 32px; list-style: none;
+  }
+  .nav-links a {
+    color: var(--text2); text-decoration: none; font-size: 0.875rem;
+    font-weight: 500; letter-spacing: 0.3px;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+    transform: scaleX(0); transition: transform 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-links a.active { color: var(--text); }
+  .nav-links a.active::after { transform: scaleX(1); }
+  .nav-right { display: flex; align-items: center; gap: 20px; }
+  .nav-search {
+    background: var(--surface); border: 1px solid var(--surface2);
+    color: var(--text); padding: 8px 16px; border-radius: 24px;
+    font-size: 0.825rem; outline: none; width: 200px;
+    transition: all 0.3s; font-family: inherit;
+  }
+  .nav-search:focus { width: 260px; border-color: var(--accent); }
+  .nav-search::placeholder { color: var(--text3); }
+  .btn-profile {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; cursor: pointer; color: #000;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; height: 100vh; min-height: 680px;
+    display: flex; align-items: flex-end;
+    padding: 0 48px 80px;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(to right, rgba(8,10,15,0.9) 35%, rgba(8,10,15,0.2) 70%, transparent 100%),
+      linear-gradient(to top, rgba(8,10,15,1) 0%, rgba(8,10,15,0.4) 30%, transparent 60%),
+      url('https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1600&q=80') center/cover no-repeat;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(232,197,71,0.12); border: 1px solid rgba(232,197,71,0.3);
+    color: var(--accent); padding: 5px 14px; border-radius: 20px;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; margin-bottom: 20px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-badge svg { width: 14px; height: 14px; fill: var(--accent); }
+  .hero-content { position: relative; z-index: 2; max-width: 580px; }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 8vw, 6rem);
+    line-height: 0.95; letter-spacing: 2px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero-title span {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-meta {
+    display: flex; align-items: center; gap: 16px;
+    font-size: 0.825rem; color: var(--text2); margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .meta-dot { width: 3px; height: 3px; background: var(--text3); border-radius: 50%; }
+  .meta-rating {
+    background: var(--accent); color: #000; font-weight: 700;
+    padding: 1px 7px; border-radius: 4px; font-size: 0.75rem;
+  }
+  .meta-quality {
+    border: 1px solid var(--text3); padding: 1px 6px;
+    border-radius: 4px; font-size: 0.7rem; letter-spacing: 0.5px;
+  }
+  .hero-desc {
+    font-size: 0.95rem; color: var(--text2); line-height: 1.65;
+    margin-bottom: 32px; max-width: 460px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 14px; align-items: center;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .btn-play {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--text); color: #000;
+    padding: 14px 32px; border-radius: 8px;
+    font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    border: none; transition: all 0.2s; font-family: inherit;
+    letter-spacing: 0.3px;
+  }
+  .btn-play:hover { background: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,197,71,0.3); }
+  .btn-play svg { width: 18px; height: 18px; }
+  .btn-info {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.1); color: var(--text);
+    padding: 14px 28px; border-radius: 8px;
+    font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.15); transition: all 0.2s;
+    font-family: inherit; backdrop-filter: blur(10px);
+  }
+  .btn-info:hover { background: rgba(255,255,255,0.18); transform: translateY(-2px); }
+  .btn-info svg { width: 18px; height: 18px; }
+  .hero-scroll {
+    position: absolute; bottom: 32px; right: 48px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--text3); font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase;
+    animation: bounce 2s infinite;
+  }
+  .hero-scroll svg { width: 16px; height: 16px; stroke: var(--text3); fill: none; }
+
+  /* ── SECTIONS ── */
+  main { position: relative; z-index: 1; }
+  .section { padding: 16px 0 40px; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px; margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem; color: var(--text);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-title .tag {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; padding: 3px 10px; border-radius: 20px;
+    background: rgba(232,197,71,0.12); color: var(--accent);
+    border: 1px solid rgba(232,197,71,0.25);
+  }
+  .section-more {
+    font-size: 0.8rem; color: var(--text3); text-decoration: none;
+    display: flex; align-items: center; gap: 6px;
+    transition: color 0.2s; font-weight: 500;
+  }
+  .section-more:hover { color: var(--accent); }
+  .section-more svg { width: 14px; height: 14px; stroke: currentColor; fill: none; }
+
+  /* ── CARD ROW ── */
+  .card-row-wrap { position: relative; }
+  .card-row {
+    display: flex; gap: 14px;
+    padding: 8px 48px 16px;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .card-row::-webkit-scrollbar { display: none; }
+  .scroll-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    z-index: 10; width: 44px; height: 44px;
+    background: rgba(8,10,15,0.9); border: 1px solid var(--surface2);
+    border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none;
+  }
+  .scroll-btn svg { stroke: var(--text); fill: none; width: 18px; height: 18px; }
+  .scroll-btn.left { left: 8px; }
+  .scroll-btn.right { right: 8px; }
+  .card-row-wrap:hover .scroll-btn { opacity: 1; pointer-events: all; }
+  .scroll-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .scroll-btn:hover svg { stroke: #000; }
+
+  /* ── CARD ── */
+  .card {
+    flex: 0 0 var(--card-w); width: var(--card-w);
+    scroll-snap-align: start;
+    border-radius: var(--radius);
+    overflow: hidden; cursor: pointer;
+    position: relative;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    background: var(--surface);
+  }
+  .card:hover { transform: scale(1.07) translateY(-6px); z-index: 10; }
+  .card:hover .card-overlay { opacity: 1; }
+  .card:hover .card-info { transform: translateY(0); opacity: 1; }
+  .card-thumb {
+    width: 100%; aspect-ratio: 2/3;
+    object-fit: cover; display: block;
+    background: var(--surface2);
+  }
+  .card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(8,10,15,0.98) 0%, rgba(8,10,15,0.5) 50%, transparent 100%);
+    opacity: 0; transition: opacity 0.3s; display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .card-info {
+    padding: 14px 12px 12px;
+    transform: translateY(8px); opacity: 0;
+    transition: all 0.3s 0.05s;
+  }
+  .card-name {
+    font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-meta { display: flex; align-items: center; gap: 8px; font-size: 0.7rem; color: var(--text2); margin-bottom: 10px; }
+  .card-stars { color: var(--accent); font-size: 0.65rem; }
+  .card-play-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--text); display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .card-play-btn svg { stroke: #000; fill: none; width: 12px; height: 12px; margin-left: 2px; }
+  .card:hover .card-play-btn { background: var(--accent); }
+  .card-badge {
+    position: absolute; top: 10px; left: 10px;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 4px;
+    pointer-events: none;
+  }
+  .badge-new { background: var(--red); color: #fff; }
+  .badge-hot { background: var(--accent2); color: #fff; }
+  .badge-top { background: var(--accent); color: #000; }
+
+  /* ── WIDE CARDS ── */
+  .card.wide { --card-w: 320px; }
+  .card.wide .card-thumb { aspect-ratio: 16/9; }
+
+  /* ── FEATURED STRIP ── */
+  .featured-strip {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px; margin: 0 48px 40px; border-radius: 12px; overflow: hidden;
+  }
+  .feature-cell {
+    position: relative; cursor: pointer; overflow: hidden;
+    aspect-ratio: 16/9;
+  }
+  .feature-cell:first-child { grid-row: span 2; aspect-ratio: auto; }
+  .feature-cell img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.4s; filter: brightness(0.7);
+  }
+  .feature-cell:hover img { transform: scale(1.05); filter: brightness(0.9); }
+  .feature-cell-label {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 20px 16px 16px;
+    background: linear-gradient(to top, rgba(8,10,15,0.9), transparent);
+    font-size: 0.85rem; font-weight: 600;
+  }
+  .feature-cell-tag {
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 4px;
+  }
+
+  /* ── CATEGORIES ── */
+  .categories {
+    display: flex; gap: 10px; padding: 0 48px; margin-bottom: 36px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .cat-pill {
+    flex: 0 0 auto; padding: 9px 22px; border-radius: 24px;
+    border: 1px solid var(--surface2); background: var(--surface);
+    color: var(--text2); font-size: 0.825rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .cat-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .cat-pill.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+  /* ── TOP 10 ── */
+  .top10-row {
+    display: flex; gap: 0; padding: 8px 48px 16px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .top10-row::-webkit-scrollbar { display: none; }
+  .top10-item {
+    flex: 0 0 180px; position: relative; cursor: pointer;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    margin-right: -30px;
+  }
+  .top10-item:hover { transform: scale(1.07) translateY(-6px); z-index: 10; }
+  .top10-num {
+    position: absolute; bottom: -10px; left: -8px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 7rem;
+    line-height: 1; color: var(--bg);
+    -webkit-text-stroke: 3px var(--surface2);
+    z-index: 2; pointer-events: none;
+    transition: -webkit-text-stroke 0.3s;
+  }
+  .top10-item:hover .top10-num { -webkit-text-stroke-color: var(--accent); }
+  .top10-img {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover;
+    border-radius: 8px; display: block; position: relative; z-index: 1;
+    filter: brightness(0.85);
+  }
+
+  /* ── CONTINUE WATCHING ── */
+  .card.continue { --card-w: 280px; }
+  .card.continue .card-thumb { aspect-ratio: 16/9; }
+  .progress-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px; background: rgba(255,255,255,0.1);
+  }
+  .progress-fill { height: 100%; background: var(--accent); }
+
+  /* ── PROMO BANNER ── */
+  .promo-banner {
+    margin: 16px 48px 40px;
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border-radius: 16px; padding: 40px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid rgba(255,255,255,0.06); overflow: hidden; position: relative;
+  }
+  .promo-banner::before {
+    content: ''; position: absolute;
+    top: -60px; right: -60px; width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(232,197,71,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .promo-text h2 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .promo-text h2 span { color: var(--accent); }
+  .promo-text p { color: var(--text2); font-size: 0.95rem; max-width: 420px; line-height: 1.5; }
+  .promo-actions { display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
+  .btn-promo {
+    padding: 14px 32px; border-radius: 8px; font-weight: 700;
+    font-size: 0.9rem; cursor: pointer; border: none; font-family: inherit;
+    transition: all 0.2s;
+  }
+  .btn-promo.primary { background: var(--accent); color: #000; }
+  .btn-promo.primary:hover { background: #f5d65a; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,197,71,0.3); }
+  .btn-promo.ghost { background: transparent; color: var(--text); border: 1px solid var(--surface2); }
+  .btn-promo.ghost:hover { border-color: var(--text2); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border-radius: 16px;
+    width: min(90vw, 880px); max-height: 90vh;
+    overflow-y: auto; position: relative;
+    transform: scale(0.92) translateY(20px);
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    border: 1px solid var(--surface2);
+  }
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+  .modal-hero {
+    position: relative; aspect-ratio: 16/9;
+    background: var(--bg3);
+  }
+  .modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--surface) 0%, transparent 50%);
+  }
+  .modal-hero-actions {
+    position: absolute; bottom: 24px; left: 32px;
+    display: flex; gap: 12px;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(8,10,15,0.8); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); transition: background 0.2s;
+  }
+  .modal-close:hover { background: var(--red); }
+  .modal-close svg { stroke: currentColor; fill: none; width: 16px; height: 16px; }
+  .modal-body { padding: 0 32px 32px; }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem;
+    letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .modal-meta {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    font-size: 0.825rem; color: var(--text2); margin-bottom: 20px;
+  }
+  .modal-tag {
+    padding: 3px 10px; border-radius: 4px; font-size: 0.72rem; font-weight: 600;
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.06);
+  }
+  .modal-desc { color: var(--text2); line-height: 1.7; font-size: 0.9rem; margin-bottom: 24px; }
+  .modal-cast h4 { font-size: 0.8rem; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .cast-list { display: flex; gap: 16px; flex-wrap: wrap; }
+  .cast-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.8rem;
+  }
+  .cast-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface2); object-fit: cover;
+  }
+  .cast-name { font-weight: 500; }
+  .cast-role { color: var(--text3); font-size: 0.72rem; }
+  .modal-episodes h4 { font-size: 0.8rem; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin: 24px 0 12px; }
+  .episode-list { display: flex; flex-direction: column; gap: 10px; }
+  .episode {
+    display: flex; gap: 14px; align-items: center;
+    background: var(--bg3); border-radius: 10px; padding: 12px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .episode:hover { background: var(--surface2); }
+  .ep-num { color: var(--text3); font-size: 0.8rem; font-weight: 700; width: 20px; text-align: center; }
+  .ep-thumb { width: 120px; height: 68px; border-radius: 6px; object-fit: cover; background: var(--surface2); flex-shrink: 0; }
+  .ep-info { flex: 1; }
+  .ep-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; }
+  .ep-desc { font-size: 0.78rem; color: var(--text2); line-height: 1.5; }
+  .ep-dur { color: var(--text3); font-size: 0.75rem; margin-top: 4px; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 60px 48px 32px; margin-top: 40px;
+    border-top: 1px solid var(--surface2);
+  }
+  .footer-grid {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px; margin-bottom: 48px;
+  }
+  .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 16px;
+  }
+  .footer-tagline { color: var(--text2); font-size: 0.875rem; line-height: 1.6; max-width: 260px; }
+  .footer-col h5 { font-size: 0.75rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text3); margin-bottom: 16px; }
+  .footer-col a { display: block; color: var(--text2); font-size: 0.85rem; text-decoration: none; margin-bottom: 10px; transition: color 0.2s; }
+  .footer-col a:hover { color: var(--accent); }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.78rem; color: var(--text3); border-top: 1px solid var(--surface2); padding-top: 24px;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text); padding: 12px 24px; border-radius: 30px;
+    font-size: 0.85rem; z-index: 300; opacity: 0;
+    transition: all 0.3s; pointer-events: none; backdrop-filter: blur(20px);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast svg { stroke: var(--accent); fill: none; width: 16px; height: 16px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="logo">Stream<span>Vault</span></div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">Home</a></li>
+    <li><a href="#">Movies</a></li>
+    <li><a href="#">Series</a></li>
+    <li><a href="#">Originals</a></li>
+    <li><a href="#">Live</a></li>
+    <li><a href="#">My List</a></li>
+  </ul>
+  <div class="nav-right">
+    <input class="nav-search" type="text" placeholder="Search titles, genres…"/>
+    <div class="btn-profile">SV</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+      #1 in the World Today
+    </div>
+    <h1 class="hero-title">The <span>Last</span><br>Horizon</h1>
+    <div class="hero-meta">
+      <span class="meta-rating">9.2</span>
+      <span class="meta-dot"></span>
+      <span>2024</span>
+      <span class="meta-dot"></span>
+      <span>2h 18m</span>
+      <span class="meta-dot"></span>
+      <span class="meta-quality">4K HDR</span>
+      <span class="meta-quality">Dolby</span>
+    </div>
+    <p class="hero-desc">A gripping saga of survival and sacrifice at the edge of the known universe, where one crew's fateful mission could alter the fate of all humanity.</p>
+    <div class="hero-actions">
+      <button class="btn-play" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        Play Now
+      </button>
+      <button class="btn-info" onclick="openModal()">
+        <svg viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        More Info
+      </button>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main>
+
+  <!-- CATEGORIES -->
+  <div class="categories" style="margin-top:32px;">
+    <div class="cat-pill active">All</div>
+    <div class="cat-pill">Action</div>
+    <div class="cat-pill">Drama</div>
+    <div class="cat-pill">Sci-Fi</div>
+    <div class="cat-pill">Thriller</div>
+    <div class="cat-pill">Comedy</div>
+    <div class="cat-pill">Horror</div>
+    <div class="cat-pill">Romance</div>
+    <div class="cat-pill">Documentary</div>
+    <div class="cat-pill">Animation</div>
+    <div class="cat-pill">Crime</div>
+  </div>
+
+  <!-- CONTINUE WATCHING -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">Continue Watching</div>
+      <a href="#" class="section-more">See all <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="card-row-wrap">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="card-row" id="continue-row">
+        <!-- cards injected by JS -->
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
+    </div>
+  </section>
+
+  <!-- TOP 10 -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">Top 10 This Week <span class="tag">Live Rankings</span></div>
+    </div>
+    <div class="top10-row" id="top10-row"></div>
+  </section>
+
+  <!-- FEATURED MOSAIC -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">Editor's Picks</div>
+    </div>
+    <div class="featured-strip" id="featured-strip"></div>
+  </section>
+
+  <!-- TRENDING -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">Trending Now <span class="tag">Hot</span></div>
+      <a href="#" class="section-more">See all <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="card-row-wrap">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="card-row" id="trending-row"></div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
+    </div>
+  </section>
+
+  <!-- PROMO BANNER -->
+  <div class="promo-banner">
+    <div class="promo-text">
+      <h2>Upgrade to <span>Vault Pro</span></h2>
+      <p>Unlock 4K HDR, Dolby Atmos, simultaneous streams on 4 screens, and exclusive early access to StreamVault Originals — all ad-free.</p>
+    </div>
+    <div class="promo-actions">
+      <button class="btn-promo primary" onclick="showToast('✨ Redirecting to plans…')">Upgrade Now</button>
+      <button class="btn-promo ghost" onclick="showToast('Plans comparison opened')">Compare Plans</button>
+    </div>
+  </div>
+
+  <!-- NEW RELEASES -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">New Releases <span class="tag">Just Added</span></div>
+      <a href="#" class="section-more">See all <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="card-row-wrap">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="card-row" id="new-row"></div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ORIGINALS -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-title">StreamVault Originals</div>
+      <a href="#" class="section-more">See all <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="card-row-wrap">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="card-row" id="originals-row"></div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)"><svg viewBox="0 0 24 24" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg></button>
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo">StreamVault</div>
+      <p class="footer-tagline">Your universe of stories. Endless content, stunning quality, anytime, anywhere.</p>
+    </div>
+    <div class="footer-col">
+      <h5>Browse</h5>
+      <a href="#">Movies</a><a href="#">TV Series</a><a href="#">Originals</a><a href="#">Live Events</a><a href="#">New & Popular</a>
+    </div>
+    <div class="footer-col">
+      <h5>Account</h5>
+      <a href="#">My Profile</a><a href="#">Watchlist</a><a href="#">Subscription</a><a href="#">Devices</a><a href="#">Settings</a>
+    </div>
+    <div class="footer-col">
+      <h5>Support</h5>
+      <a href="#">Help Center</a><a href="#">Privacy Policy</a><a href="#">Terms of Use</a><a href="#">Cookie Settings</a><a href="#">Contact Us</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 StreamVault Inc. All rights reserved.</span>
+    <span>Available on iOS, Android, Smart TV, Web</span>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-hero">
+      <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=900&q=80" alt=""/>
+      <div class="modal-hero-overlay"></div>
+      <div class="modal-hero-actions">
+        <button class="btn-play" onclick="showToast('▶ Now Playing: The Last Horizon')">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="5,3 19,12 5,21"/></svg>
+          Play
+        </button>
+        <button class="btn-info" onclick="showToast('✓ Added to My List')">
+          <svg viewBox="0 0 24 24" stroke-width="2" width="16" height="16"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          My List
+        </button>
+      </div>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <h2 class="modal-title">The Last Horizon</h2>
+      <div class="modal-meta">
+        <span style="color:var(--accent);font-weight:700">★ 9.2</span>
+        <span>2024</span>
+        <span>2h 18m</span>
+        <span class="modal-tag">4K HDR</span>
+        <span class="modal-tag">Dolby Atmos</span>
+        <span class="modal-tag">Sci-Fi</span>
+        <span class="modal-tag">Action</span>
+      </div>
+      <p class="modal-desc">At the edge of the known universe, the crew of the ISV Covenant faces an impossible choice: follow their mission or save what remains of humanity. A gripping tale of sacrifice, loyalty, and the terror of the unknown — filmed entirely in practical sets with zero CGI compromise.</p>
+      <div class="modal-cast">
+        <h4>Cast</h4>
+        <div class="cast-list">
+          <div class="cast-item">
+            <img class="cast-avatar" src="https://i.pravatar.cc/72?img=11" alt=""/>
+            <div><div class="cast-name">Elena Vasquez</div><div class="cast-role">Commander Rios</div></div>
+          </div>
+          <div class="cast-item">
+            <img class="cast-avatar" src="https://i.pravatar.cc/72?img=52" alt=""/>
+            <div><div class="cast-name">Marcus Holt</div><div class="cast-role">Dr. Okafor</div></div>
+          </div>
+          <div class="cast-item">
+            <img class="cast-avatar" src="https://i.pravatar.cc/72?img=23" alt=""/>
+            <div><div class="cast-name">Suki Tanaka</div><div class="cast-role">Navigator Lien</div></div>
+          </div>
+          <div class="cast-item">
+            <img class="cast-avatar" src="https://i.pravatar.cc/72?img=65" alt=""/>
+            <div><div class="cast-name">James Obi</div><div class="cast-role">Chief Petrov</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-episodes">
+        <h4>Episodes · Season 1</h4>
+        <div class="episode-list" id="episode-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ── DATA ──
+const POSTER_IDS = [10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200];
+const WIDE_IDS   = [200,210,220,230,240,250,260,270,280,290];
+
+const movies = [
+  { title:'Neon Requiem',    genre:'Thriller',    year:2024, rating:'8.7', badge:'hot' },
+  { title:'Iron Cradle',     genre:'Action',      year:2024, rating:'8.1', badge:'new' },
+  { title:'Pale Orbit',      genre:'Sci-Fi',      year:2023, rating:'9.0', badge:'top' },
+  { title:'Drift',           genre:'Drama',       year:2024, rating:'7.9', badge:null  },
+  { title:'Crimson Dawn',    genre:'Crime',       year:2024, rating:'8.4', badge:'hot' },
+  { title:'Echo Chamber',   genre:'Horror',      year:2023, rating:'7.6', badge:null  },
+  { title:'The Sovereign',   genre:'Drama',       year:2024, rating:'8.8', badge:'new' },
+  { title:'Static Bloom',    genre:'Romance',     year:2024, rating:'7.3', badge:null  },
+  { title:'Fracture Line',   genre:'Thriller',    year:2023, rating:'8.2', badge:null  },
+  { title:'Vault of Stars',  genre:'Sci-Fi',      year:2024, rating:'9.1', badge:'top' },
+  { title:'Dark Meridian',   genre:'Action',      year:2024, rating:'8.5', badge:'new' },
+  { title:'Last Breath',     genre:'Drama',       year:2023, rating:'8.0', badge:null  },
+];
+
+const featuredData = [
+  { img: 'https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?w=900&q=80', tag:'Original Series', title:'The Frontier Accord' },
+  { img: 'https://images.unsplash.com/photo-1512070679279-8988d32161be?w=600&q=80', tag:'Feature Film',    title:'Midnight Protocol' },
+  { img: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&q=80', tag:'Documentary',     title:'Into the Deep' },
+  { img: 'https://images.unsplash.com/photo-1524712245354-2c4e5e7121c0?w=600&q=80', tag:'Limited Series',  title:'The Silence Between' },
+  { img: 'https://images.unsplash.com/photo-1603574670812-d24560880210?w=600&q=80', tag:'Anime',           title:'Phantom Circuit' },
+];
+
+const top10 = [
+  'The Last Horizon','Neon Requiem','Vault of Stars','Dark Meridian','Crimson Dawn',
+  'Echo Chamber','Pale Orbit','Iron Cradle','The Sovereign','Drift'
+];
+
+const continueData = [
+  { title:'Pale Orbit', ep:'S2 E7', pct:68 },
+  { title:'The Sovereign', ep:'S1 E3', pct:22 },
+  { title:'Crimson Dawn', ep:'S3 E1', pct:91 },
+  { title:'Neon Requiem', ep:'S1 E5', pct:44 },
+  { title:'Vault of Stars', ep:'S1 E2', pct:55 },
+];
+
+const episodes = [
+  { n:1, title:'Point of No Return',    desc:'The crew receives their final briefing before entering deep space.',          dur:'52 min' },
+  { n:2, title:'The Silent Belt',       desc:'A mysterious signal draws the ship toward an uncharted debris field.',        dur:'48 min' },
+  { n:3, title:'Red Threshold',         desc:'Commander Rios must make an impossible choice to save half the crew.',        dur:'61 min' },
+  { n:4, title:"Gravity's Edge",        desc:'Dr. Okafor discovers something encoded in the alien signal.',                  dur:'55 min' },
+  { n:5, title:'Cascade',              desc:'A catastrophic systems failure forces the crew into emergency protocols.',     dur:'49 min' },
+];
+
+// ── CARD HELPERS ──
+function posterUrl(i) {
+  return `https://picsum.photos/seed/sv${i}/200/300`;
+}
+function wideUrl(i) {
+  return `https://picsum.photos/seed/sw${i}/320/180`;
+}
+
+function makeCard(m, i, cls='') {
+  const badgeHtml = m.badge
+    ? `<div class="card-badge badge-${m.badge}">${m.badge==='hot'?'🔥 Hot':m.badge==='new'?'New':'Top'}</div>`
+    : '';
+  const stars = '★'.repeat(Math.round(m.rating/2));
+  return `
+    <div class="card ${cls}" onclick="openModal()">
+      ${badgeHtml}
+      <img class="card-thumb" src="${posterUrl(i*7+13)}" alt="${m.title}" loading="lazy"/>
+      <div class="card-overlay">
+        <div class="card-info">
+          <div class="card-name">${m.title}</div>
+          <div class="card-meta">
+            <span class="card-stars">${stars}</span>
+            <span>${m.rating}</span>
+            <span>·</span>
+            <span>${m.genre}</span>
+          </div>
+          <div class="card-play-btn">
+            <svg viewBox="0 0 24 24" stroke-width="2.5"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function makeContinueCard(c, i) {
+  return `
+    <div class="card continue" onclick="openModal()">
+      <img class="card-thumb" src="${wideUrl(i*5+3)}" alt="${c.title}" loading="lazy"/>
+      <div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%"></div></div>
+      <div class="card-overlay">
+        <div class="card-info">
+          <div class="card-name">${c.title}</div>
+          <div class="card-meta">${c.ep} · ${c.pct}% watched</div>
+          <div class="card-play-btn">
+            <svg viewBox="0 0 24 24" stroke-width="2.5"><polygon points="5,3 19,12 5,21"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ── RENDER ──
+document.getElementById('continue-row').innerHTML = continueData.map((c,i) => makeContinueCard(c,i)).join('');
+
+document.getElementById('top10-row').innerHTML = top10.map((t,i) => `
+  <div class="top10-item" onclick="openModal()">
+    <div class="top10-num">${i+1}</div>
+    <img class="top10-img" src="${posterUrl(i*11+5)}" alt="${t}" loading="lazy"/>
+  </div>`).join('');
+
+document.getElementById('featured-strip').innerHTML = featuredData.map((f,i) => `
+  <div class="feature-cell${i===0?' large':''}" onclick="openModal()">
+    <img src="${f.img}" alt="${f.title}"/>
+    <div class="feature-cell-label">
+      <span class="feature-cell-tag">${f.tag}</span>
+      ${f.title}
+    </div>
+  </div>`).join('');
+
+const shuffle = arr => [...arr].sort(() => Math.random()-0.5);
+document.getElementById('trending-row').innerHTML  = shuffle(movies).map((m,i)=>makeCard(m,i)).join('');
+document.getElementById('new-row').innerHTML       = shuffle(movies).map((m,i)=>makeCard(m,i+20)).join('');
+document.getElementById('originals-row').innerHTML = shuffle(movies).map((m,i)=>makeCard(m,i+40)).join('');
+
+document.getElementById('episode-list').innerHTML = episodes.map(e => `
+  <div class="episode">
+    <div class="ep-num">${e.n}</div>
+    <img class="ep-thumb" src="${wideUrl(e.n*7)}" alt=""/>
+    <div class="ep-info">
+      <div class="ep-title">${e.title}</div>
+      <div class="ep-desc">${e.desc}</div>
+      <div class="ep-dur">${e.dur}</div>
+    </div>
+  </div>`).join('');
+
+// ── SCROLL BUTTONS ──
+function scrollRow(btn, dir) {
+  const row = btn.closest('.card-row-wrap').querySelector('.card-row');
+  row.scrollBy({ left: dir * 700, behavior: 'smooth' });
+}
+
+// ── NAV SCROLL ──
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// ── MODAL ──
+function openModal() {
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+}
+
+// ── CATEGORIES ──
+document.querySelectorAll('.cat-pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.cat-pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    showToast('Filtering: ' + p.textContent);
+  });
+});
+
+// ── TOAST ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── KEYBOARD ──
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
